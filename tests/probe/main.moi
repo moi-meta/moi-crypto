@@ -23,7 +23,7 @@
   (expect (not (crypto/unseal (crypto/generate-key) sealed)))
   (expect (not (crypto/unseal key #vu8(1 2))))
   (do ([i 0 (+ i 1)]) ((= i (bytevector-length sealed)))
-    (let ([bad (bytevector-copy sealed)])
+    (let [bad (bytevector-copy sealed)]
       (bytevector-u8-set! bad i (bitwise-xor 1 (bytevector-u8-ref bad i)))
       (expect (not (crypto/unseal key bad)))))
   (expect-raises condition? (crypto/random-bytes -1))
@@ -34,7 +34,8 @@
 
 (moi/log-line "PASS package probe")
 (defevent update [model event]
-  (on (tap x y) => (+ model 1))
+  (on :tap [x y]
+    => (+ model 1))
   (else => model))
 
 (moi/run 0 update (fn [model] (moi/clear #x202629)))

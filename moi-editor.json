@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "libraries": {
+    "moi-crypto": {
+      "random-bytes": {
+        "summary": "Read 0 to 16777216 bytes from the OS random source. Raises if the source fails.",
+        "returns": "A fresh bytevector.",
+        "example": "(@ 24)"
+      },
+      "generate-key": {
+        "summary": "Generate a fresh 32-byte key. Keep it out of application models and logs.",
+        "returns": "A mutable bytevector.",
+        "example": "(@)"
+      },
+      "hash": {
+        "summary": "Hash up to 16 MiB of bytes with unkeyed BLAKE2b-256. Unsuitable for passwords.",
+        "returns": "32 bytes.",
+        "example": "(@ (string->utf8 \"abc\"))"
+      },
+      "seal": {
+        "summary": "Encrypt bytes with a 32-byte key, a fresh nonce and optional authenticated context bytes.",
+        "returns": "A v1 XChaCha20-Poly1305 envelope.",
+        "example": "(@ key plaintext context)"
+      },
+      "unseal": {
+        "summary": "Authenticate and decrypt a v1 envelope with its key and the same optional context.",
+        "returns": "Plaintext bytes or #f for a malformed or unauthentic envelope within the size limit.",
+        "example": "(@ key envelope context)"
+      },
+      "wipe!": {
+        "summary": "Zero a mutable bytevector. Other copies may remain in memory.",
+        "returns": "Unspecified.",
+        "example": "(@ key)"
+      }
+    }
+  }
+}

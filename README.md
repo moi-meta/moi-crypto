@@ -1,8 +1,10 @@
 # moi-crypto
 
-Optional binary cryptography for [moi](https://github.com/moi-meta/moi) 0.82.x through 0.x. Install with `moi add moi-crypto@0.1.0`. Windows x64, Linux x64, both Mac architectures and both Android ABIs use the same format. No runtime download or added permission.
+Use [moi-crypto 0.2.0](https://github.com/moi-meta/moi-crypto/tree/v0.2.0) with [moi 0.85](https://github.com/moi-meta/moi/blob/v0.85.0/docs/sdk-upgrades.md). The catalog also admits 1.0.0-rc.1, 1.0.0-rc.2 and stable 1.0.x. For an older SDK, keep [0.1.0](https://github.com/moi-meta/moi-crypto/tree/v0.1.0) and its original pins.
 
-The application snippets on `main` use [moi 0.83.0 syntax](https://github.com/moi-meta/moi/blob/v0.83.0/docs/language.md). For older SDKs, use the matching package tag.
+Optional binary cryptography for [moi](https://github.com/moi-meta/moi) 0.85.0 to 1.0.x. Install with `moi add moi-crypto@0.2.0`. Windows x64, Linux x64, both Mac architectures and both Android ABIs use the same format. No runtime download or added permission.
+
+The application snippets on `main` use [moi 0.85.0 syntax](https://github.com/moi-meta/moi/blob/v0.85.0/docs/language.md). For older SDKs, use the matching package tag.
 
 ```scheme
 (import moi-crypto:crypto)
@@ -28,4 +30,4 @@ Generate a 32-byte key once per data set. For persistence, use the separate [cre
 
 The two upstream files in native/ come from [Monocypher 4.0.3](https://monocypher.org/download/monocypher-4.0.3.tar.gz), verified with its [SHA-512](https://monocypher.org/download/monocypher-4.0.3.tar.gz.sha512). The package uses the MIT license. Monocypher carries its own BSD-2-Clause or CC0 terms in [LICENSE](LICENSE).
 
-Run `moi test --suite package-probe --source ../moi-crypto` from SDK 0.83.0 or later. It tests a libsodium detached AEAD fixture, BLAKE2b-256, empty and binary messages, tampering, limits and wiping. The fixture uses a zero key, nonce bytes 1 through 24, context `ctx` and plaintext `moi`. Never reuse test keys or nonces in an application.
+Run `moi test --suite package-probe --source ../moi-crypto` from SDK 0.85.0 or later. It tests a libsodium detached AEAD fixture, BLAKE2b-256, empty and binary messages, tampering, limits and wiping. The fixture uses a zero key, nonce bytes 1 through 24, context `ctx` and plaintext `moi`. Never reuse test keys or nonces in an application.

@@ -1,36 +1,120 @@
 {
-  "schema": 1,
+  "schema": 2,
   "libraries": {
     "moi-crypto": {
       "random-bytes": {
         "summary": "Read 0 to 16777216 bytes from the OS random source. Raises if the source fails.",
         "returns": "A fresh bytevector.",
-        "example": "(@ 24)"
+        "example": "(@ 24)",
+        "parameters": {
+          "count": {
+            "type": "integer",
+            "description": "Number of bytes from 0 to 16777216."
+          }
+        },
+        "related": [
+          "generate-key"
+        ],
+        "errors": "A count outside the supported range raises an error.",
+        "since": "0.1.0"
       },
       "generate-key": {
         "summary": "Generate a fresh 32-byte key. Keep it out of application models and logs.",
         "returns": "A mutable bytevector.",
-        "example": "(@)"
+        "example": "(@)",
+        "related": [
+          "wipe!",
+          "seal"
+        ],
+        "lifecycle": "Generate once per data set. Clear the mutable buffer when finished.",
+        "since": "0.1.0"
       },
       "hash": {
         "summary": "Hash up to 16 MiB of bytes with unkeyed BLAKE2b-256. Unsuitable for passwords.",
         "returns": "32 bytes.",
-        "example": "(@ (string->utf8 \"abc\"))"
+        "example": "(@ (string->utf8 \"abc\"))",
+        "parameters": {
+          "data": {
+            "type": "bytevector",
+            "description": "Input bytes, at most 16 MiB."
+          }
+        },
+        "examples": [
+          "(@ #vu8(0 1 2))"
+        ],
+        "errors": "A non-bytevector or input larger than 16 MiB raises an error.",
+        "since": "0.1.0"
       },
       "seal": {
         "summary": "Encrypt bytes with a 32-byte key, a fresh nonce and optional authenticated context bytes.",
         "returns": "A v1 XChaCha20-Poly1305 envelope.",
-        "example": "(@ key plaintext context)"
+        "example": "(@ key plaintext context)",
+        "parameters": {
+          "key": {
+            "type": "bytevector",
+            "description": "Exactly 32 secret bytes. Keep them out of the model and logs."
+          },
+          "data": {
+            "type": "bytevector",
+            "description": "Input bytes, at most 16 MiB."
+          },
+          "context": {
+            "type": "bytevector",
+            "description": "Authenticated bytes kept separately. Supply the same bytes when opening.",
+            "default": "empty bytevector"
+          }
+        },
+        "related": [
+          "unseal",
+          "generate-key"
+        ],
+        "examples": [
+          "(@ key plaintext)"
+        ],
+        "errors": "Wrong types, invalid key length, input over 16 MiB or unavailable randomness raise an error.",
+        "since": "0.1.0"
       },
       "unseal": {
         "summary": "Authenticate and decrypt a v1 envelope with its key and the same optional context.",
         "returns": "Plaintext bytes or #f for a malformed or unauthentic envelope within the size limit.",
-        "example": "(@ key envelope context)"
+        "example": "(@ key envelope context)",
+        "parameters": {
+          "key": {
+            "type": "bytevector",
+            "description": "Exactly 32 secret bytes. Keep them out of the model and logs."
+          },
+          "envelope": {
+            "type": "bytevector",
+            "description": "Complete v1 envelope returned by seal."
+          },
+          "context": {
+            "type": "bytevector",
+            "description": "Authenticated bytes kept separately. Supply the same bytes when opening.",
+            "default": "empty bytevector"
+          }
+        },
+        "related": [
+          "seal",
+          "wipe!"
+        ],
+        "examples": [
+          "(let [data (@ key envelope)]\n  (if data (utf8->string data) \"Authentication failed\"))"
+        ],
+        "errors": "Invalid argument types, limits and key lengths raise errors. Within the limits a failed authentication returns #f.",
+        "since": "0.1.0"
       },
       "wipe!": {
         "summary": "Zero a mutable bytevector. Other copies may remain in memory.",
         "returns": "Unspecified.",
-        "example": "(@ key)"
+        "example": "(@ key)",
+        "parameters": {
+          "buffer": {
+            "type": "mutable bytevector",
+            "description": "Bytes to overwrite in place."
+          }
+        },
+        "errors": "An immutable bytevector raises an error.",
+        "since": "0.1.0"
       }
     }
   }

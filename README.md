@@ -2,11 +2,11 @@
 
 Authenticated encryption, BLAKE2b-256 and operating system randomness for binary data.
 
-**0.3.0** for moi 1.1 · [API reference](https://moi-meta.github.io/moi/v1.1.0/#moi-crypto@0.3.0) · [Registry](https://moi-meta.github.io/moi-registry/?package=moi-crypto@0.3.0) · [For moi 1.0.x](https://github.com/moi-meta/moi-crypto/tree/v0.2.0)
+**0.4.0** for moi 2.0.0-beta.1 · [API reference](https://moi-meta.github.io/moi/v2.0.0-beta.1/#moi-crypto@0.4.0) · [Registry](https://moi-meta.github.io/moi-registry/?package=moi-crypto@0.4.0) · [For moi 1.1](https://github.com/moi-meta/moi-crypto/tree/v0.3.0)
 
-Optional binary cryptography for [moi](https://github.com/moi-meta/moi) 1.1.x. Install with `moi add moi-crypto@0.3.0`. Windows x64, Linux x64, both Mac architectures and both Android ABIs use the same format. No runtime download or added permission.
+Optional binary cryptography for [moi](https://github.com/moi-meta/moi) 2.0.0-beta.1. Install with `moi add moi-crypto@0.4.0`. Windows x64, Linux x64, both Mac architectures and both Android ABIs use the same format. No runtime download or added permission.
 
-The application snippets on `main` use [moi 1.1.0 syntax](https://github.com/moi-meta/moi/blob/v1.1.0/docs/language.md). For older SDKs, use the matching package tag.
+The application snippets on `main` use [moi 2.0.0-beta.1 syntax](https://github.com/moi-meta/moi/blob/v2.0.0-beta.1/docs/language.md). For older SDKs, use the matching package tag.
 
 ```scheme
 (import moi-crypto:crypto)
@@ -32,7 +32,7 @@ Generate a 32-byte key once per data set. For persistence, use the separate [cre
 
 The two upstream files in native/ come from [Monocypher 4.0.3](https://monocypher.org/download/monocypher-4.0.3.tar.gz), verified with its [SHA-512](https://monocypher.org/download/monocypher-4.0.3.tar.gz.sha512). The package uses the MIT license. Monocypher carries its own BSD-2-Clause or CC0 terms in [LICENSE](LICENSE).
 
-Run `moi test --suite package-probe --source ../moi-crypto` from SDK 1.1.0 or later. It tests a libsodium detached AEAD fixture, BLAKE2b-256, empty and binary messages, tampering, limits and wiping. The fixture uses a zero key, nonce bytes 1 through 24, context `ctx` and plaintext `moi`. Never reuse test keys or nonces in an application.
+Run `moi test --suite package-probe --source ../moi-crypto` from SDK 2.0.0-beta.1. It tests a libsodium detached AEAD fixture, BLAKE2b-256, empty and binary messages, tampering, limits and wiping. The fixture uses a zero key, nonce bytes 1 through 24, context `ctx` and plaintext `moi`. Never reuse test keys or nonces in an application.
 
 ## Public API
 
@@ -44,9 +44,9 @@ Select a call for its parameters, return value, examples and source. For local h
 
 | Call | Purpose |
 | --- | --- |
-| [`(crypto/generate-key)`](https://moi-meta.github.io/moi/v1.1.0/#moi-crypto@0.3.0/generate-key) | Generate a fresh 32-byte key. Keep it out of application models and logs. |
-| [`(crypto/hash data)`](https://moi-meta.github.io/moi/v1.1.0/#moi-crypto@0.3.0/hash) | Hash up to 16 MiB of bytes with unkeyed BLAKE2b-256. Unsuitable for passwords. |
-| [`(crypto/random-bytes count)`](https://moi-meta.github.io/moi/v1.1.0/#moi-crypto@0.3.0/random-bytes) | Read 0 to 16777216 bytes from the OS random source. Raises if the source fails. |
-| [`(crypto/seal key data)`<br>`(crypto/seal key data context)`](https://moi-meta.github.io/moi/v1.1.0/#moi-crypto@0.3.0/seal) | Encrypt bytes with a 32-byte key, a fresh nonce and optional authenticated context bytes. |
-| [`(crypto/unseal key envelope)`<br>`(crypto/unseal key envelope context)`](https://moi-meta.github.io/moi/v1.1.0/#moi-crypto@0.3.0/unseal) | Authenticate and decrypt a v1 envelope with its key and the same optional context. |
-| [`(crypto/wipe! buffer)`](https://moi-meta.github.io/moi/v1.1.0/#moi-crypto@0.3.0/wipe!) | Zero a mutable bytevector. Other copies may remain in memory. |
+| [`(crypto/generate-key)`](https://moi-meta.github.io/moi/v2.0.0-beta.1/#moi-crypto@0.4.0/generate-key) | Generate a fresh 32-byte key. Keep it out of application models and logs. |
+| [`(crypto/hash data)`](https://moi-meta.github.io/moi/v2.0.0-beta.1/#moi-crypto@0.4.0/hash) | Hash up to 16 MiB of bytes with unkeyed BLAKE2b-256. Unsuitable for passwords. |
+| [`(crypto/random-bytes count)`](https://moi-meta.github.io/moi/v2.0.0-beta.1/#moi-crypto@0.4.0/random-bytes) | Read 0 to 16777216 bytes from the OS random source. Raises if the source fails. |
+| [`(crypto/seal key data)`<br>`(crypto/seal key data context)`](https://moi-meta.github.io/moi/v2.0.0-beta.1/#moi-crypto@0.4.0/seal) | Encrypt bytes with a 32-byte key, a fresh nonce and optional authenticated context bytes. |
+| [`(crypto/unseal key envelope)`<br>`(crypto/unseal key envelope context)`](https://moi-meta.github.io/moi/v2.0.0-beta.1/#moi-crypto@0.4.0/unseal) | Authenticate and decrypt a v1 envelope with its key and the same optional context. |
+| [`(crypto/wipe! buffer)`](https://moi-meta.github.io/moi/v2.0.0-beta.1/#moi-crypto@0.4.0/wipe!) | Zero a mutable bytevector. Other copies may remain in memory. |

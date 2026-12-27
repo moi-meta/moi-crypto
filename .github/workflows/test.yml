@@ -8,7 +8,7 @@ on:
       runner:
         description: Run every desktop target or retry one runner
         type: choice
-        options: [all, macos-15, macos-15-intel, macos-26]
+        options: [all, ubuntu-24.04, macos-15, macos-15-intel, macos-26]
         default: all
 
 permissions:
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   desktop:
-    uses: moi-meta/moi/.github/workflows/package-desktop.yml@bba55389b8042fcd04b20d21bb72e73b39adb944
+    uses: moi-meta/moi/.github/workflows/package-desktop.yml@bb5f25d9f2d829e10ffd1a8a0cd06cfe93991f46
     with:
-      sdk: dbb496bc3ff004056c2c8f90c1fdab5ff9abb585
-      runners: ${{ github.event_name == 'push' && '["macos-15-intel"]' || inputs.runner == 'all' && '["macos-15","macos-15-intel"]' || format('["{0}"]', inputs.runner) }}
+      sdk: f1adcb6d34845920b3efcca8caeae0da00f1321d
+      runners: ${{ github.event_name == 'push' && '["macos-15-intel"]' || inputs.runner == 'all' && '["ubuntu-24.04","macos-15","macos-15-intel"]' || format('["{0}"]', inputs.runner) }}

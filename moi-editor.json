@@ -115,6 +115,111 @@
         },
         "errors": "An immutable bytevector raises an error.",
         "since": "0.1.0"
+      },
+      "sha256": {
+        "summary": "Compute a SHA-256 digest in one call. Use sha256-port or incremental updates for large files.",
+        "returns": "A fresh 32-byte bytevector in SHA-256 digest order.",
+        "example": "(@ (string->utf8 \"abc\"))",
+        "parameters": {
+          "data": {
+            "type": "bytevector",
+            "description": "Binary input, at most 16 MiB."
+          }
+        },
+        "errors": "Raises for invalid types or oversized inputs.",
+        "related": [
+          "sha256-port",
+          "sha256-start",
+          "hash"
+        ],
+        "since": "0.5.0"
+      },
+      "sha256-start": {
+        "summary": "Begin a new incremental SHA-256 digest. The state retains only a partial block and fixed-size bookkeeping.",
+        "returns": "An opaque SHA-256 state owned by this thread.",
+        "example": "(def digest (@))",
+        "lifecycle": "Keep the state on its creating thread. Finish once or drop the state to cancel. No native handle needs closing.",
+        "related": [
+          "sha256-update!",
+          "sha256-finish!",
+          "sha256-port"
+        ],
+        "since": "0.5.0"
+      },
+      "sha256-update!": {
+        "summary": "Append bytes or a zero-based slice to a running SHA-256 digest. Reuse the buffer immediately after the call.",
+        "returns": "Unspecified. Updates the state in place.",
+        "example": "(@ digest chunk 0 n)",
+        "examples": [
+          "(@ digest chunk)"
+        ],
+        "parameters": {
+          "state": {
+            "type": "SHA-256 state",
+            "description": "Unfinished state returned by sha256-start on this thread."
+          },
+          "data": {
+            "type": "bytevector",
+            "description": "Binary input, up to 16 MiB per call. A slice can come from a larger buffer."
+          },
+          "offset": {
+            "type": "integer",
+            "description": "First byte to include. Supply offset and count together.",
+            "default": "0"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Number of bytes from offset, from 0 to 16777216.",
+            "default": "whole bytevector"
+          }
+        },
+        "errors": "Invalid bounds, more than 2^61 − 1 total bytes, finished states and cross-thread calls raise before appending.",
+        "lifecycle": "Keep the state on its creating thread. Finish once or drop the state to cancel. No native handle needs closing.",
+        "related": [
+          "sha256-start",
+          "sha256-finish!"
+        ],
+        "since": "0.5.0"
+      },
+      "sha256-finish!": {
+        "summary": "Finish an incremental SHA-256 digest and retire its state. Finishing with no updates hashes the empty message.",
+        "returns": "A fresh 32-byte bytevector in SHA-256 digest order.",
+        "example": "(@ digest)",
+        "parameters": {
+          "state": {
+            "type": "SHA-256 state",
+            "description": "Unfinished state returned by sha256-start on this thread."
+          }
+        },
+        "errors": "Raises on repeated use, wrong thread or invalid state.",
+        "lifecycle": "Keep the state on its creating thread. Finish once or drop the state to cancel. No native handle needs closing.",
+        "related": [
+          "sha256-start",
+          "sha256-update!"
+        ],
+        "since": "0.5.0"
+      },
+      "sha256-port": {
+        "summary": "Compute SHA-256 from the current position through EOF using a reusable 64 KiB buffer. Use a worker for file I/O.",
+        "returns": "A fresh 32-byte bytevector in SHA-256 digest order.",
+        "example": "(@ input)",
+        "examples": [
+          "(@ (open-bytevector-input-port #vu8(0 1 255)))"
+        ],
+        "parameters": {
+          "input": {
+            "type": "binary input port",
+            "description": "Open port owned by the caller. The procedure consumes the remaining bytes and leaves it open."
+          }
+        },
+        "errors": "Invalid ports and read errors raise. No partial digest is returned.",
+        "lifecycle": "Synchronous. Close the port in the caller. For progress or cancellation, use sha256-update! between reads.",
+        "related": [
+          "sha256",
+          "sha256-start",
+          "sha256-update!"
+        ],
+        "since": "0.5.0"
       }
     }
   }

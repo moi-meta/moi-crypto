@@ -32,8 +32,114 @@
   (crypto/wipe! key)
   (expect key => (make-bytevector 32 0)))
 
-(moi/log-line "PASS package probe")
+;; RFC 6234 section 8 and independent binary fixtures. Every comparison
+;; checks all 32 bytes, including long messages and partial final reads.
+(defn incremental [bytes chunk-size]
+  (def state (crypto/sha256-start))
+  (def n (bytevector-length bytes))
+  (do ([i 0 (+ i chunk-size)]) ((>= i n) (crypto/sha256-finish! state))
+    (crypto/sha256-update! state bytes i (min chunk-size (- n i)))))
+
+(test "SHA-256 interoperates across one-shot, streamed and port input"
+  (defn check [data expected]
+    (expect (crypto/sha256 data) => expected)
+    (expect (incremental data 37) => expected)
+    (expect (crypto/sha256-port (open-bytevector-input-port data)) => expected))
+  (check #vu8() #vu8(227 176 196 66 152 252 28 20 154 251 244 200 153 111 185 36 39 174 65 228 100 155 147 76 164 149 153 27 120 82 184 85))
+  (check (string->utf8 "abc")
+    #vu8(186 120 22 191 143 1 207 234 65 65 64 222 93 174 34 35 176 3 97 163 150 23 122 156 180 16 255 97 242 0 21 173))
+  (check (string->utf8 "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")
+    #vu8(36 141 106 97 210 6 56 184 229 192 38 147 12 62 96 57 163 60 228 89 100 255 33 103 246 236 237 212 25 219 6 193))
+  (check (u8-list->bytevector (iota 256))
+    #vu8(64 175 242 233 210 216 146 46 71 175 212 100 142 105 103 73 113 88 120 95 189 29 168 112 231 17 2 102 191 148 72 128))
+  (check (make-bytevector 1000000 97)
+    #vu8(205 199 110 92 153 20 251 146 129 161 199 226 132 215 62 103 241 128 154 72 164 151 32 14 4 109 57 204 199 17 44 208)))
+
+(test "Partial blocks, reusable slices, GC and independent state"
+  (def first (crypto/sha256-start))
+  (def second (crypto/sha256-start))
+  (def buf (bytevector 0 97 98 0))
+  (crypto/sha256-update! first buf 1 2)
+  (bytevector-fill! buf 0)
+  (crypto/sha256-update! second buf)
+  (collect)
+  (crypto/sha256-update! first buf 4 0)
+  (crypto/sha256-update! first #vu8(99))
+  (expect (crypto/sha256-finish! first) => (crypto/sha256 (string->utf8 "abc")))
+  (expect (crypto/sha256-finish! second) => (crypto/sha256 buf))
+  (expect-raises condition? (crypto/sha256-finish! first))
+  (expect-raises condition? (crypto/sha256-update! first #vu8()))
+  (for-each
+    (fn [n]
+      (let [data (make-bytevector n 165)]
+        (for-each (fn [chunk] (expect (incremental data chunk) => (crypto/sha256 data)))
+          '(1 7 63 64 65 127))))
+    '(0 1 55 56 57 63 64 65 119 120 127 128 129 257)))
+
+(defn check-owner []
+  (test "A different worker cannot update or finish the owner's state"
+    (def state (crypto/sha256-start))
+    (def result (box #f))
+    (defn rejected? [op]
+      (guard (e [else #t]) (op) #f))
+    (thread-join
+      (fork-thread
+        (fn []
+          (set-box! result
+            (list (rejected? (fn [] (crypto/sha256-update! state #vu8(1))))
+                  (rejected? (fn [] (crypto/sha256-finish! state))))))))
+    (expect (unbox result) => '(#t #t))
+    (expect (crypto/sha256-finish! state) => (crypto/sha256 #vu8()))))
+
+(test "Invalid calls preserve the state and a borrowed port stays open"
+  (def state (crypto/sha256-start))
+  (def big (make-bytevector 16777217 0))
+  (def input (open-bytevector-input-port #vu8(1 0 255)))
+  (expect-raises condition? (crypto/sha256 big))
+  (expect-raises condition? (crypto/sha256-update! state big))
+  (expect-raises condition? (crypto/sha256-update! state big 0 16777217))
+  (expect-raises condition? (crypto/sha256-update! state big -1 0))
+  (expect-raises condition? (crypto/sha256-update! state big 0 -1))
+  (expect-raises condition? (crypto/sha256-update! state big 16777217 1))
+  (expect-raises condition? (crypto/sha256-update! state big 1.0 0))
+  (expect-raises condition? (crypto/sha256-update! #f #vu8()))
+  (expect-raises condition? (crypto/sha256-port (open-input-string "text")))
+  (crypto/sha256-update! state big 0 16777216)
+  (crypto/sha256-update! state big 16777216 1)
+  (expect (crypto/sha256-finish! state) =>
+    #vu8(16 3 177 181 220 7 129 137 121 154 18 22 206 15 159 188 235 185 78 139 107 131 197 140 75 3 52 95 7 249 76 237))
+  (expect (get-u8 input) => 1)
+  (expect (crypto/sha256-port input) => (crypto/sha256 #vu8(0 255)))
+  (expect (eof-object? (get-u8 input)))
+  (expect (crypto/sha256-port input) => (crypto/sha256 #vu8()))
+  (close-port input)
+  (expect-raises condition? (crypto/sha256-port input)))
+
+(defn measure [label expected run]
+  (defn sample []
+    (def start (current-time :time-monotonic))
+    (def before (bytes-allocated))
+    (def digest (run))
+    (def used (- (bytes-allocated) before))
+    (def elapsed (time-difference (current-time :time-monotonic) start))
+    (expect digest => expected)
+    (cons (+ (* 1000000000 (time-second elapsed)) (time-nanosecond elapsed)) used))
+  (sample)
+  (let [samples (map (fn [i] (sample)) (iota 7))]
+    (moi/log-line (format "BENCH SHA256 1MiB ~a ~a ns ~a Chez bytes"
+      label (list-ref (sort < (map car samples)) 3) (list-ref (sort < (map cdr samples)) 3)))))
+
+(test "Release SHA-256 benchmark checks every digest"
+  (def data (make-bytevector 1048576 42))
+  (def expected (crypto/sha256 data))
+  (measure "one-shot" expected (fn [] (crypto/sha256 data)))
+  (measure "4KiB" expected (fn [] (incremental data 4096)))
+  (measure "64KiB" expected (fn [] (incremental data 65536)))
+  (measure "port" expected (fn [] (crypto/sha256-port (open-bytevector-input-port data)))))
+
 (defevent update [model event]
+  (on :start []
+    => (check-owner) (moi/log-line "PASS package probe") model)
   (on :tap [x y]
     => (+ model 1))
   (else => model))

@@ -1,5 +1,7 @@
 (library (moi-crypto)
-  (export random-bytes generate-key hash seal unseal wipe!)
+  (export random-bytes generate-key hash seal unseal
+          wipe! sha256 sha256-start sha256-update! sha256-finish!
+          sha256-port)
   (import (chezscheme))
   (define limit (* 16 1024 1024))
   (define entropy (foreign-procedure "moi_crypto_entropy" (u8* size_t) int))
@@ -25,6 +27,60 @@
     (let ([out (make-bytevector 32)])
       (digest out data (size 'hash data limit))
       out))
+  (define sha (foreign-procedure "moi_crypto_sha256" (u8* u8* size_t) void))
+  (define sha-size (foreign-procedure "moi_crypto_sha256_size" () size_t))
+  (define sha-init (foreign-procedure "moi_crypto_sha256_start" (u8*) void))
+  (define sha-feed (foreign-procedure "moi_crypto_sha256_update" (u8* u8* size_t size_t) int))
+  (define sha-end (foreign-procedure "moi_crypto_sha256_finish" (u8* u8*) int))
+  (define-record-type sha-state
+    (sealed #t) (opaque #t)
+    (fields owner (mutable bytes)))
+
+  (define (sha256 data)
+    (let ([out (make-bytevector 32)])
+      (sha out data (size 'sha256 data limit))
+      out))
+
+  (define (sha256-start)
+    (let ([bytes (make-bytevector (sha-size))])
+      (sha-init bytes)
+      (make-sha-state (get-thread-id) bytes)))
+
+  (define (active who state)
+    (unless (sha-state? state) (error who "expected a SHA-256 state"))
+    (unless (= (sha-state-owner state) (get-thread-id))
+      (error who "use the SHA-256 state on its creating thread"))
+    (or (sha-state-bytes state) (error who "SHA-256 state already finished")))
+
+  (define sha256-update!
+    (case-lambda
+      [(state data) (sha256-update! state data 0 (size 'sha256-update! data limit))]
+      [(state data offset count)
+       (let ([bytes (active 'sha256-update! state)])
+         (unless (and (bytevector? data) (fixnum? offset) (<= 0 offset)
+                      (fixnum? count) (<= 0 count limit)
+                      (<= (+ offset count) (bytevector-length data)))
+           (error 'sha256-update! "expected an in-bounds byte range of at most 16 MiB"))
+         (when (zero? (sha-feed bytes data offset count))
+           (error 'sha256-update! "SHA-256 input exceeds the length limit"))
+         (void))]))
+
+  (define (sha256-finish! state)
+    (let ([bytes (active 'sha256-finish! state)] [out (make-bytevector 32)])
+      (when (zero? (sha-end bytes out)) (error 'sha256-finish! "invalid SHA-256 state"))
+      (sha-state-bytes-set! state #f)
+      out))
+
+  (define (sha256-port input)
+    (unless (and (input-port? input) (binary-port? input))
+      (error 'sha256-port "expected a binary input port"))
+    (let ([state (sha256-start)] [buffer (make-bytevector 65536)])
+      (let loop ()
+        (let ([n (get-bytevector-n! input buffer 0 (bytevector-length buffer))])
+          (if (eof-object? n)
+              (sha256-finish! state)
+              (begin (sha256-update! state buffer 0 n) (loop)))))))
+
   (define seal
     (case-lambda
       [(key data) (seal key data #vu8())]
